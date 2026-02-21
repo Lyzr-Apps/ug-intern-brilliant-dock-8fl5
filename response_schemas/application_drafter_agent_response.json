@@ -1,0 +1,36 @@
+{
+  "agent_name": "Application Drafter Agent",
+  "agent_id": "6999620a72a2e3b0eaab9791",
+  "description": "Generates tailored application drafts (cover letters, responses to application questions) using the student's profile data and the specific internship's requirements. Personalizes tone, highlights relevant skills/experience, and formats the application professionally.",
+  "agent_type": "json",
+  "accessor": "result",
+  "auto_generated": true,
+  "response_schema": {
+    "result": {
+      "coverLetter": "string",
+      "fitSummary": "string",
+      "talkingPoints": [
+        "string"
+      ],
+      "suggestions": [
+        "string"
+      ],
+      "targetCompany": "string",
+      "targetRole": "string"
+    }
+  },
+  "example_response": {
+    "result": {
+      "coverLetter": "The full cover letter text",
+      "fitSummary": "Brief why I'm a great fit summary",
+      "talkingPoints": [
+        "sample string"
+      ],
+      "suggestions": [
+        "sample string"
+      ],
+      "targetCompany": "The company name this was drafted for",
+      "targetRole": "The role this was drafted for"
+    }
+  }
+}

@@ -1,0 +1,54 @@
+{
+  "agent_name": "Internship Search Agent",
+  "agent_id": "6999620a730bbd74d53e8a47",
+  "description": "Searches the web for internship opportunities matching the student's domain, skills, academic level, location preferences, and career goals. Returns a curated, ranked list of matching internships with key details. Also supports conversational refinement of search criteria.",
+  "agent_type": "json",
+  "accessor": "result",
+  "auto_generated": true,
+  "response_schema": {
+    "result": {
+      "summary": "string",
+      "internships": [
+        {
+          "company": "string",
+          "role": "string",
+          "location": "string",
+          "duration": "string",
+          "matchScore": "number",
+          "matchReasoning": "string",
+          "requirements": [
+            "string"
+          ],
+          "deadline": "string",
+          "applicationLink": "string",
+          "description": "string"
+        }
+      ],
+      "totalFound": "number",
+      "searchCriteria": "string"
+    }
+  },
+  "example_response": {
+    "result": {
+      "summary": "Brief overview of search results",
+      "internships": [
+        {
+          "company": "Company name",
+          "role": "Position title",
+          "location": "City or Remote",
+          "duration": "Duration of the internship",
+          "matchScore": 0,
+          "matchReasoning": "Why this is a good match",
+          "requirements": [
+            "sample string"
+          ],
+          "deadline": "Application deadline if available",
+          "applicationLink": "URL to apply",
+          "description": "Brief description of responsibilities"
+        }
+      ],
+      "totalFound": 0,
+      "searchCriteria": "Summary of criteria used"
+    }
+  }
+}

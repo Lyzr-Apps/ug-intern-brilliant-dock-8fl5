@@ -1,0 +1,50 @@
+{
+  "workflow": {
+    "nodes": [
+      {
+        "id": "input_node",
+        "type": "Input",
+        "label": "Student Profile & Query",
+        "nodeCategory": "input"
+      },
+      {
+        "id": "search_agent",
+        "type": "Agent",
+        "label": "Internship Search Agent",
+        "nodeCategory": "agent",
+        "agent_id": "6999620a730bbd74d53e8a47",
+        "provider": "perplexity",
+        "model": "sonar-pro"
+      },
+      {
+        "id": "drafter_agent",
+        "type": "Agent",
+        "label": "Application Drafter Agent",
+        "nodeCategory": "agent",
+        "agent_id": "6999620a72a2e3b0eaab9791",
+        "provider": "openai",
+        "model": "gpt-4.1"
+      },
+      {
+        "id": "output_node",
+        "type": "Output",
+        "label": "Results Output",
+        "nodeCategory": "end"
+      }
+    ],
+    "edges": [
+      {
+        "source": "input_node",
+        "target": "search_agent"
+      },
+      {
+        "source": "search_agent",
+        "target": "drafter_agent"
+      },
+      {
+        "source": "drafter_agent",
+        "target": "output_node"
+      }
+    ]
+  }
+}
