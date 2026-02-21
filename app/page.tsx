@@ -1,8 +1,8 @@
 'use client'
 
 import React, { useState, useEffect, useRef, useCallback } from 'react'
-import { callAIAgent, type AIAgentResponse } from '@/lib/aiAgent'
-import { HiOutlineHome, HiOutlineUser, HiOutlineSearch, HiOutlineDocumentText, HiOutlineClipboardList, HiOutlineBriefcase, HiOutlineLocationMarker, HiOutlineClock, HiOutlineCalendar, HiOutlineStar, HiOutlineChevronRight, HiOutlineChevronDown, HiOutlinePaperAirplane, HiOutlineRefresh, HiOutlineDownload, HiOutlineClipboardCopy, HiOutlinePencil, HiOutlineCheck, HiOutlineX, HiOutlineAcademicCap, HiOutlineLightBulb, HiOutlineExternalLink, HiOutlineMenu, HiOutlineFilter } from 'react-icons/hi'
+import { callAIAgent, uploadFiles, type AIAgentResponse } from '@/lib/aiAgent'
+import { HiOutlineHome, HiOutlineUser, HiOutlineSearch, HiOutlineDocumentText, HiOutlineClipboardList, HiOutlineBriefcase, HiOutlineLocationMarker, HiOutlineClock, HiOutlineCalendar, HiOutlineStar, HiOutlineChevronRight, HiOutlineChevronDown, HiOutlinePaperAirplane, HiOutlineRefresh, HiOutlineDownload, HiOutlineClipboardCopy, HiOutlinePencil, HiOutlineCheck, HiOutlineX, HiOutlineAcademicCap, HiOutlineLightBulb, HiOutlineExternalLink, HiOutlineMenu, HiOutlineFilter, HiOutlineUpload, HiOutlineCloudUpload } from 'react-icons/hi'
 import { Button } from '@/components/ui/button'
 import { Card, CardContent, CardHeader, CardTitle, CardDescription, CardFooter } from '@/components/ui/card'
 import { Input } from '@/components/ui/input'
@@ -27,15 +27,27 @@ const DRAFTER_AGENT_ID = '6999620a72a2e3b0eaab9791'
 // ============================================================
 // TYPES
 // ============================================================
+interface CertificationFile {
+  fileName: string
+  assetId: string
+}
+
 interface StudentProfile {
   name: string
   university: string
-  yearOfStudy: string
+  college: string
+  degree: string
+  currentYear: string
   department: string
-  gpa: string
+  cgpa: string
+  tenthPercentage: string
+  twelfthPercentage: string
   resume: string
+  resumeAssetId: string
+  resumeFileName: string
   skills: string
   certifications: string
+  certificationFiles: CertificationFile[]
   careerGoals: string
   preferredDomain: string
   locationPreference: string
@@ -85,12 +97,19 @@ type ScreenType = 'dashboard' | 'profile' | 'search' | 'draft' | 'tracker'
 const defaultProfile: StudentProfile = {
   name: '',
   university: '',
-  yearOfStudy: '',
+  college: '',
+  degree: '',
+  currentYear: '',
   department: '',
-  gpa: '',
+  cgpa: '',
+  tenthPercentage: '',
+  twelfthPercentage: '',
   resume: '',
+  resumeAssetId: '',
+  resumeFileName: '',
   skills: '',
   certifications: '',
+  certificationFiles: [],
   careerGoals: '',
   preferredDomain: '',
   locationPreference: 'remote',
@@ -167,6 +186,47 @@ const SAMPLE_APPLICATIONS: ApplicationDraft[] = [
   }
 ]
 
+const INDIAN_COLLEGES: string[] = [
+  'IIT Bombay', 'IIT Delhi', 'IIT Madras', 'IIT Kanpur', 'IIT Kharagpur',
+  'IIT Roorkee', 'IIT Guwahati', 'IIT Hyderabad', 'IIT BHU Varanasi', 'IIT Indore',
+  'IIT Dhanbad (ISM)', 'IIT Mandi', 'IIT Jodhpur', 'IIT Patna', 'IIT Bhubaneswar',
+  'IIT Ropar', 'IIT Gandhinagar', 'IIT Tirupati', 'IIT Palakkad', 'IIT Dharwad',
+  'IIT Jammu', 'IIT Goa', 'IIT Bhilai',
+  'NIT Trichy', 'NIT Surathkal', 'NIT Warangal', 'NIT Calicut', 'NIT Rourkela',
+  'NIT Allahabad (MNNIT)', 'NIT Jaipur (MNIT)', 'NIT Nagpur (VNIT)', 'NIT Kurukshetra',
+  'NIT Durgapur', 'NIT Surat (SVNIT)', 'NIT Hamirpur', 'NIT Bhopal (MANIT)',
+  'NIT Silchar', 'NIT Srinagar', 'NIT Jalandhar', 'NIT Raipur', 'NIT Patna',
+  'NIT Agartala', 'NIT Goa', 'NIT Delhi', 'NIT Meghalaya', 'NIT Manipur',
+  'NIT Mizoram', 'NIT Nagaland', 'NIT Sikkim', 'NIT Arunachal Pradesh', 'NIT Uttarakhand',
+  'NIT Puducherry', 'NIT Andhra Pradesh',
+  'BITS Pilani', 'BITS Goa', 'BITS Hyderabad',
+  'IIIT Hyderabad', 'IIIT Bangalore', 'IIIT Allahabad', 'IIIT Delhi', 'IIIT Lucknow',
+  'IIIT Kottayam', 'IIIT Sri City', 'IIIT Gwalior', 'IIIT Jabalpur', 'IIIT Kancheepuram',
+  'VIT Vellore', 'VIT Chennai', 'VIT Bhopal', 'VIT AP',
+  'SRM Institute Chennai', 'SRM AP', 'SRM NCR',
+  'Manipal Institute of Technology',
+  'Thapar Institute Patiala',
+  'PSG College of Technology',
+  'College of Engineering Pune (COEP)',
+  'Jadavpur University',
+  'Anna University',
+  'Delhi Technological University (DTU)',
+  'Netaji Subhas University of Technology (NSUT)',
+  'IIIT Delhi (Indraprastha)',
+  'PEC Chandigarh',
+  'Amity University', 'LPU Jalandhar', 'Chandigarh University',
+  'Shiv Nadar University', 'Ashoka University', 'FLAME University',
+  'Christ University Bangalore', 'St. Xavier\'s Mumbai', 'Loyola College Chennai',
+  'Presidency University Kolkata', 'Hindu College Delhi', 'St. Stephen\'s College Delhi',
+  'Lady Shri Ram College Delhi', 'Miranda House Delhi',
+  'Symbiosis International University', 'NMIMS Mumbai',
+  'DA-IICT Gandhinagar', 'DAIICT',
+  'LNMIIT Jaipur', 'IIITM Gwalior',
+  'BMS College of Engineering Bangalore', 'RV College of Engineering Bangalore',
+  'PES University Bangalore', 'MS Ramaiah Institute Bangalore',
+  'Other'
+]
+
 // ============================================================
 // HELPER: Markdown Renderer
 // ============================================================
@@ -223,8 +283,12 @@ function getScoreBorder(score: number): string {
 // HELPER: Profile Completeness
 // ============================================================
 function calcProfileCompleteness(profile: StudentProfile): number {
-  const fields: (keyof StudentProfile)[] = ['name', 'university', 'yearOfStudy', 'department', 'gpa', 'resume', 'skills', 'careerGoals', 'preferredDomain']
-  const filled = fields.filter(f => (profile[f] ?? '').trim().length > 0).length
+  const fields: (keyof StudentProfile)[] = ['name', 'college', 'degree', 'currentYear', 'department', 'cgpa', 'resume', 'skills', 'careerGoals', 'preferredDomain']
+  const filled = fields.filter(f => {
+    const val = profile[f]
+    if (typeof val === 'string') return val.trim().length > 0
+    return false
+  }).length
   return Math.round((filled / fields.length) * 100)
 }
 
@@ -361,6 +425,21 @@ export default function Page() {
   // ---- Inline Status Messages ----
   const [statusMessage, setStatusMessage] = useState('')
 
+  // ---- Resume Upload State ----
+  const [resumeUploading, setResumeUploading] = useState(false)
+  const [resumeUploadError, setResumeUploadError] = useState('')
+  const resumeFileInputRef = useRef<HTMLInputElement>(null)
+
+  // ---- Certification Upload State ----
+  const [certUploading, setCertUploading] = useState(false)
+  const [certUploadError, setCertUploadError] = useState('')
+  const certFileInputRef = useRef<HTMLInputElement>(null)
+
+  // ---- College Autocomplete State ----
+  const [collegeSearch, setCollegeSearch] = useState('')
+  const [showCollegeSuggestions, setShowCollegeSuggestions] = useState(false)
+  const collegeInputRef = useRef<HTMLDivElement>(null)
+
   // ============================================================
   // LOAD FROM LOCALSTORAGE
   // ============================================================
@@ -414,6 +493,97 @@ export default function Page() {
     chatEndRef.current?.scrollIntoView({ behavior: 'smooth' })
   }, [chatMessages])
 
+  // ---- Sync collegeSearch with profile.college on load ----
+  useEffect(() => {
+    if (profile.college && !collegeSearch) {
+      setCollegeSearch(profile.college)
+    }
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [profile.college])
+
+  // ---- Close college dropdown on click outside ----
+  useEffect(() => {
+    function handleClickOutside(e: MouseEvent) {
+      if (collegeInputRef.current && !collegeInputRef.current.contains(e.target as Node)) {
+        setShowCollegeSuggestions(false)
+      }
+    }
+    document.addEventListener('mousedown', handleClickOutside)
+    return () => document.removeEventListener('mousedown', handleClickOutside)
+  }, [])
+
+  // ---- Resume Upload Handler ----
+  const handleResumeUpload = useCallback(async (file: File) => {
+    setResumeUploading(true)
+    setResumeUploadError('')
+    try {
+      const result = await uploadFiles(file)
+      if (result && Array.isArray(result.asset_ids) && result.asset_ids.length > 0) {
+        setProfile(prev => ({ ...prev, resumeAssetId: result.asset_ids[0], resumeFileName: file.name }))
+        setProfileSaved(false)
+      } else {
+        setResumeUploadError('Upload failed. Please try again.')
+      }
+    } catch {
+      setResumeUploadError('Upload failed. Please try again.')
+    } finally {
+      setResumeUploading(false)
+    }
+  }, [])
+
+  const handleRemoveResume = useCallback(() => {
+    setProfile(prev => ({ ...prev, resumeAssetId: '', resumeFileName: '' }))
+    setProfileSaved(false)
+    if (resumeFileInputRef.current) {
+      resumeFileInputRef.current.value = ''
+    }
+  }, [])
+
+  // ---- Certification Upload Handler ----
+  const handleCertUpload = useCallback(async (files: FileList) => {
+    setCertUploading(true)
+    setCertUploadError('')
+    try {
+      const newCertFiles: CertificationFile[] = []
+      for (let i = 0; i < files.length; i++) {
+        const file = files[i]
+        const result = await uploadFiles(file)
+        if (result && Array.isArray(result.asset_ids) && result.asset_ids.length > 0) {
+          newCertFiles.push({ fileName: file.name, assetId: result.asset_ids[0] })
+        }
+      }
+      if (newCertFiles.length > 0) {
+        setProfile(prev => ({
+          ...prev,
+          certificationFiles: [...(Array.isArray(prev.certificationFiles) ? prev.certificationFiles : []), ...newCertFiles]
+        }))
+        setProfileSaved(false)
+      } else {
+        setCertUploadError('Upload failed. Please try again.')
+      }
+    } catch {
+      setCertUploadError('Upload failed. Please try again.')
+    } finally {
+      setCertUploading(false)
+      if (certFileInputRef.current) {
+        certFileInputRef.current.value = ''
+      }
+    }
+  }, [])
+
+  const handleRemoveCertFile = useCallback((assetId: string) => {
+    setProfile(prev => ({
+      ...prev,
+      certificationFiles: Array.isArray(prev.certificationFiles) ? prev.certificationFiles.filter(f => f.assetId !== assetId) : []
+    }))
+    setProfileSaved(false)
+  }, [])
+
+  // ---- College Autocomplete Filtered ----
+  const filteredColleges = collegeSearch.trim().length > 0
+    ? INDIAN_COLLEGES.filter(c => c.toLowerCase().includes(collegeSearch.toLowerCase())).slice(0, 8)
+    : []
+
   // ============================================================
   // COMPUTED VALUES
   // ============================================================
@@ -436,7 +606,7 @@ export default function Page() {
   // ============================================================
   // PROFILE HANDLERS
   // ============================================================
-  const updateProfile = useCallback((field: keyof StudentProfile, value: string) => {
+  const updateProfile = useCallback((field: string, value: string) => {
     setProfile(prev => ({ ...prev, [field]: value }))
     setProfileSaved(false)
     if (profileErrors[field]) {
@@ -451,7 +621,7 @@ export default function Page() {
   const saveProfile = useCallback(() => {
     const errors: Record<string, string> = {}
     if (!profile.name.trim()) errors.name = 'Name is required'
-    if (!profile.university.trim()) errors.university = 'University is required'
+    if (!profile.college.trim()) errors.college = 'College is required'
     if (Object.keys(errors).length > 0) {
       setProfileErrors(errors)
       return
@@ -472,10 +642,14 @@ export default function Page() {
 
     const message = `Find internship opportunities for a student with the following profile:
 Name: ${profile.name || 'Not specified'}
+College: ${profile.college || 'Not specified'}
 University: ${profile.university || 'Not specified'}
-Year: ${profile.yearOfStudy || 'Not specified'}
-Department: ${profile.department || 'Not specified'}
-GPA: ${profile.gpa || 'Not specified'}
+Degree: ${profile.degree || 'Not specified'}
+Current Year: ${profile.currentYear || 'Not specified'}
+Branch/Department: ${profile.department || 'Not specified'}
+CGPA: ${profile.cgpa || 'Not specified'}
+10th Percentage: ${profile.tenthPercentage || 'Not specified'}
+12th Percentage: ${profile.twelfthPercentage || 'Not specified'}
 Skills: ${profile.skills || 'Not specified'}
 Career Goals: ${profile.careerGoals || 'Not specified'}
 Preferred Domain: ${profile.preferredDomain || 'Not specified'}
@@ -594,10 +768,12 @@ Requirements: ${Array.isArray(internship.requirements) ? internship.requirements
 
 Student Profile:
 Name: ${profile.name || 'Student'}
+College: ${profile.college || 'Not specified'}
 University: ${profile.university || 'Not specified'}
-Year: ${profile.yearOfStudy || 'Not specified'}
-Department: ${profile.department || 'Not specified'}
-GPA: ${profile.gpa || 'Not specified'}
+Degree: ${profile.degree || 'Not specified'}
+Current Year: ${profile.currentYear || 'Not specified'}
+Branch/Department: ${profile.department || 'Not specified'}
+CGPA: ${profile.cgpa || 'Not specified'}
 Skills: ${profile.skills || 'Not specified'}
 Career Goals: ${profile.careerGoals || 'Not specified'}
 Resume: ${profile.resume ? profile.resume.substring(0, 800) : 'Not provided'}`
@@ -654,7 +830,7 @@ Role: ${selectedInternship.role}
 Description: ${selectedInternship.description}
 Requirements: ${Array.isArray(selectedInternship.requirements) ? selectedInternship.requirements.join(', ') : 'Not specified'}
 
-Student: ${profile.name || 'Student'}, ${profile.university || ''}, ${profile.department || ''}
+Student: ${profile.name || 'Student'}, ${profile.college || ''}, ${profile.degree || ''}, ${profile.department || ''}
 Skills: ${profile.skills || 'Not specified'}
 Goals: ${profile.careerGoals || 'Not specified'}`
 
@@ -808,7 +984,7 @@ Goals: ${profile.careerGoals || 'Not specified'}`
                   </div>
                   <div className="min-w-0">
                     <p className="text-sm font-medium truncate">{profile.name || 'Set up profile'}</p>
-                    <p className="text-xs text-muted-foreground truncate">{profile.university || 'University not set'}</p>
+                    <p className="text-xs text-muted-foreground truncate">{profile.college || 'College not set'}</p>
                   </div>
                 </div>
                 <div className="space-y-1">
@@ -1065,39 +1241,107 @@ Goals: ${profile.careerGoals || 'Not specified'}`
                       <CollapsibleContent>
                         <CardContent className="space-y-4 pt-0">
                           <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                            {/* Row 1: Full Name, College */}
                             <div className="space-y-1.5">
                               <Label htmlFor="name" className="text-xs font-medium">Full Name *</Label>
-                              <Input id="name" placeholder="John Doe" value={profile.name} onChange={(e) => updateProfile('name', e.target.value)} className="bg-white/50" />
+                              <Input id="name" placeholder="Rahul Sharma" value={profile.name} onChange={(e) => updateProfile('name', e.target.value)} className="bg-white/50" />
                               {profileErrors.name && <p className="text-xs text-destructive">{profileErrors.name}</p>}
                             </div>
-                            <div className="space-y-1.5">
-                              <Label htmlFor="university" className="text-xs font-medium">University *</Label>
-                              <Input id="university" placeholder="MIT, Stanford, etc." value={profile.university} onChange={(e) => updateProfile('university', e.target.value)} className="bg-white/50" />
-                              {profileErrors.university && <p className="text-xs text-destructive">{profileErrors.university}</p>}
+                            <div className="space-y-1.5 relative" ref={collegeInputRef}>
+                              <Label htmlFor="college" className="text-xs font-medium">College *</Label>
+                              <Input
+                                id="college"
+                                placeholder="Search college..."
+                                value={collegeSearch}
+                                onChange={(e) => {
+                                  setCollegeSearch(e.target.value)
+                                  updateProfile('college', e.target.value)
+                                  setShowCollegeSuggestions(true)
+                                }}
+                                onFocus={() => { if (collegeSearch.trim().length > 0) setShowCollegeSuggestions(true) }}
+                                className="bg-white/50"
+                                autoComplete="off"
+                              />
+                              {showCollegeSuggestions && filteredColleges.length > 0 && (
+                                <div className="absolute z-50 top-full left-0 right-0 mt-1 bg-white border border-border rounded-lg shadow-lg max-h-48 overflow-y-auto">
+                                  {filteredColleges.map((c, idx) => (
+                                    <button
+                                      key={idx}
+                                      type="button"
+                                      className="w-full text-left px-3 py-2 text-sm hover:bg-secondary transition-colors"
+                                      onClick={() => {
+                                        setCollegeSearch(c)
+                                        updateProfile('college', c)
+                                        setShowCollegeSuggestions(false)
+                                      }}
+                                    >
+                                      {c}
+                                    </button>
+                                  ))}
+                                </div>
+                              )}
+                              {profileErrors.college && <p className="text-xs text-destructive">{profileErrors.college}</p>}
                             </div>
+
+                            {/* Row 2: Degree, Branch/Department */}
                             <div className="space-y-1.5">
-                              <Label htmlFor="year" className="text-xs font-medium">Year of Study</Label>
-                              <Select value={profile.yearOfStudy} onValueChange={(v) => updateProfile('yearOfStudy', v)}>
+                              <Label htmlFor="degree" className="text-xs font-medium">Degree</Label>
+                              <Select value={profile.degree} onValueChange={(v) => updateProfile('degree', v)}>
                                 <SelectTrigger className="bg-white/50">
-                                  <SelectValue placeholder="Select year" />
+                                  <SelectValue placeholder="Select degree" />
                                 </SelectTrigger>
                                 <SelectContent>
-                                  <SelectItem value="Freshman">Freshman</SelectItem>
-                                  <SelectItem value="Sophomore">Sophomore</SelectItem>
-                                  <SelectItem value="Junior">Junior</SelectItem>
-                                  <SelectItem value="Senior">Senior</SelectItem>
-                                  <SelectItem value="Graduate">Graduate</SelectItem>
-                                  <SelectItem value="PhD">PhD</SelectItem>
+                                  <SelectItem value="B.Tech">B.Tech</SelectItem>
+                                  <SelectItem value="B.E.">B.E.</SelectItem>
+                                  <SelectItem value="B.Sc">B.Sc</SelectItem>
+                                  <SelectItem value="BCA">BCA</SelectItem>
+                                  <SelectItem value="B.Com">B.Com</SelectItem>
+                                  <SelectItem value="BBA">BBA</SelectItem>
+                                  <SelectItem value="BA">BA</SelectItem>
+                                  <SelectItem value="B.Des">B.Des</SelectItem>
+                                  <SelectItem value="M.Tech">M.Tech</SelectItem>
+                                  <SelectItem value="M.E.">M.E.</SelectItem>
+                                  <SelectItem value="MCA">MCA</SelectItem>
+                                  <SelectItem value="M.Sc">M.Sc</SelectItem>
+                                  <SelectItem value="MBA">MBA</SelectItem>
+                                  <SelectItem value="Other">Other</SelectItem>
                                 </SelectContent>
                               </Select>
                             </div>
                             <div className="space-y-1.5">
-                              <Label htmlFor="department" className="text-xs font-medium">Department</Label>
-                              <Input id="department" placeholder="Computer Science" value={profile.department} onChange={(e) => updateProfile('department', e.target.value)} className="bg-white/50" />
+                              <Label htmlFor="department" className="text-xs font-medium">Branch / Department</Label>
+                              <Input id="department" placeholder="Computer Science and Engineering" value={profile.department} onChange={(e) => updateProfile('department', e.target.value)} className="bg-white/50" />
+                            </div>
+
+                            {/* Row 3: Current Year, CGPA */}
+                            <div className="space-y-1.5">
+                              <Label htmlFor="currentYear" className="text-xs font-medium">Current Year</Label>
+                              <Select value={profile.currentYear} onValueChange={(v) => updateProfile('currentYear', v)}>
+                                <SelectTrigger className="bg-white/50">
+                                  <SelectValue placeholder="Select year" />
+                                </SelectTrigger>
+                                <SelectContent>
+                                  <SelectItem value="1st Year">1st Year</SelectItem>
+                                  <SelectItem value="2nd Year">2nd Year</SelectItem>
+                                  <SelectItem value="3rd Year">3rd Year</SelectItem>
+                                  <SelectItem value="4th Year">4th Year</SelectItem>
+                                  <SelectItem value="5th Year (Integrated)">5th Year (Integrated)</SelectItem>
+                                </SelectContent>
+                              </Select>
                             </div>
                             <div className="space-y-1.5">
-                              <Label htmlFor="gpa" className="text-xs font-medium">GPA</Label>
-                              <Input id="gpa" placeholder="3.8/4.0" value={profile.gpa} onChange={(e) => updateProfile('gpa', e.target.value)} className="bg-white/50" />
+                              <Label htmlFor="cgpa" className="text-xs font-medium">CGPA (out of 10)</Label>
+                              <Input id="cgpa" placeholder="8.5" value={profile.cgpa} onChange={(e) => updateProfile('cgpa', e.target.value)} className="bg-white/50" />
+                            </div>
+
+                            {/* Row 4: 10th Percentage, 12th Percentage */}
+                            <div className="space-y-1.5">
+                              <Label htmlFor="tenthPercentage" className="text-xs font-medium">10th Percentage/CGPA</Label>
+                              <Input id="tenthPercentage" placeholder="92.5% or 9.4 CGPA" value={profile.tenthPercentage} onChange={(e) => updateProfile('tenthPercentage', e.target.value)} className="bg-white/50" />
+                            </div>
+                            <div className="space-y-1.5">
+                              <Label htmlFor="twelfthPercentage" className="text-xs font-medium">12th Percentage/CGPA</Label>
+                              <Input id="twelfthPercentage" placeholder="89.2% or 8.8 CGPA" value={profile.twelfthPercentage} onChange={(e) => updateProfile('twelfthPercentage', e.target.value)} className="bg-white/50" />
                             </div>
                           </div>
                         </CardContent>
@@ -1120,9 +1364,68 @@ Goals: ${profile.careerGoals || 'Not specified'}`
                         </CardHeader>
                       </CollapsibleTrigger>
                       <CollapsibleContent>
-                        <CardContent className="pt-0">
+                        <CardContent className="pt-0 space-y-4">
+                          {/* File Upload Area */}
                           <div className="space-y-1.5">
-                            <Label htmlFor="resume" className="text-xs font-medium">Paste your resume content</Label>
+                            <Label className="text-xs font-medium">Upload Resume (PDF/DOC/DOCX)</Label>
+                            <input
+                              ref={resumeFileInputRef}
+                              type="file"
+                              accept=".pdf,.doc,.docx"
+                              className="hidden"
+                              onChange={(e) => {
+                                const file = e.target.files?.[0]
+                                if (file) handleResumeUpload(file)
+                              }}
+                            />
+                            {profile.resumeFileName ? (
+                              <div className="flex items-center gap-3 p-3 rounded-xl border border-emerald-300 bg-emerald-50/50">
+                                <HiOutlineDocumentText className="w-5 h-5 text-emerald-600 flex-shrink-0" />
+                                <div className="flex-1 min-w-0">
+                                  <p className="text-sm font-medium truncate">{profile.resumeFileName}</p>
+                                  <p className="text-xs text-emerald-600">Uploaded successfully</p>
+                                </div>
+                                <button
+                                  onClick={handleRemoveResume}
+                                  className="p-1.5 rounded-lg hover:bg-destructive/10 transition-colors flex-shrink-0"
+                                  title="Remove file"
+                                >
+                                  <HiOutlineX className="w-4 h-4 text-destructive" />
+                                </button>
+                              </div>
+                            ) : (
+                              <button
+                                type="button"
+                                onClick={() => resumeFileInputRef.current?.click()}
+                                disabled={resumeUploading}
+                                className="w-full border-2 border-dashed border-border rounded-xl p-6 text-center hover:border-primary/50 hover:bg-primary/5 transition-all duration-200 cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed"
+                              >
+                                {resumeUploading ? (
+                                  <div className="flex flex-col items-center gap-2">
+                                    <HiOutlineRefresh className="w-8 h-8 text-primary animate-spin" />
+                                    <p className="text-sm text-muted-foreground">Uploading...</p>
+                                  </div>
+                                ) : (
+                                  <div className="flex flex-col items-center gap-2">
+                                    <HiOutlineCloudUpload className="w-8 h-8 text-muted-foreground/50" />
+                                    <p className="text-sm text-muted-foreground">Click to browse or drag and drop</p>
+                                    <p className="text-xs text-muted-foreground/70">PDF, DOC, DOCX</p>
+                                  </div>
+                                )}
+                              </button>
+                            )}
+                            {resumeUploadError && (
+                              <p className="text-xs text-destructive flex items-center gap-1">
+                                <HiOutlineX className="w-3 h-3" /> {resumeUploadError}
+                              </p>
+                            )}
+                          </div>
+
+                          <Separator />
+
+                          {/* Text Area */}
+                          <div className="space-y-1.5">
+                            <Label htmlFor="resume" className="text-xs font-medium">Or paste resume text</Label>
                             <Textarea id="resume" placeholder="Paste your resume text here..." value={profile.resume} onChange={(e) => updateProfile('resume', e.target.value)} className="min-h-[200px] bg-white/50 text-sm" />
                           </div>
                         </CardContent>
@@ -1157,9 +1460,70 @@ Goals: ${profile.careerGoals || 'Not specified'}`
                               </div>
                             )}
                           </div>
+
+                          <Separator />
+
                           <div className="space-y-1.5">
                             <Label htmlFor="certifications" className="text-xs font-medium">Certifications (comma-separated)</Label>
                             <Input id="certifications" placeholder="AWS Cloud Practitioner, Google Analytics" value={profile.certifications} onChange={(e) => updateProfile('certifications', e.target.value)} className="bg-white/50" />
+                          </div>
+
+                          {/* Certification File Upload */}
+                          <div className="space-y-1.5">
+                            <Label className="text-xs font-medium">Upload Certificates (PDF/Image)</Label>
+                            <input
+                              ref={certFileInputRef}
+                              type="file"
+                              accept=".pdf,.png,.jpg,.jpeg"
+                              multiple
+                              className="hidden"
+                              onChange={(e) => {
+                                const files = e.target.files
+                                if (files && files.length > 0) handleCertUpload(files)
+                              }}
+                            />
+                            <button
+                              type="button"
+                              onClick={() => certFileInputRef.current?.click()}
+                              disabled={certUploading}
+                              className="w-full border-2 border-dashed border-border rounded-xl p-4 text-center hover:border-primary/50 hover:bg-primary/5 transition-all duration-200 cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed"
+                            >
+                              {certUploading ? (
+                                <div className="flex flex-col items-center gap-2">
+                                  <HiOutlineRefresh className="w-6 h-6 text-primary animate-spin" />
+                                  <p className="text-sm text-muted-foreground">Uploading...</p>
+                                </div>
+                              ) : (
+                                <div className="flex flex-col items-center gap-2">
+                                  <HiOutlineUpload className="w-6 h-6 text-muted-foreground/50" />
+                                  <p className="text-sm text-muted-foreground">Click to upload certificates</p>
+                                  <p className="text-xs text-muted-foreground/70">PDF, PNG, JPG, JPEG (multiple allowed)</p>
+                                </div>
+                              )}
+                            </button>
+                            {certUploadError && (
+                              <p className="text-xs text-destructive flex items-center gap-1">
+                                <HiOutlineX className="w-3 h-3" /> {certUploadError}
+                              </p>
+                            )}
+                            {/* Uploaded cert files list */}
+                            {Array.isArray(profile.certificationFiles) && profile.certificationFiles.length > 0 && (
+                              <div className="space-y-1.5 mt-2">
+                                {profile.certificationFiles.map((certFile) => (
+                                  <div key={certFile.assetId} className="flex items-center gap-2 p-2 rounded-lg border border-emerald-200 bg-emerald-50/30">
+                                    <HiOutlineDocumentText className="w-4 h-4 text-emerald-600 flex-shrink-0" />
+                                    <span className="text-xs font-medium truncate flex-1">{certFile.fileName}</span>
+                                    <button
+                                      onClick={() => handleRemoveCertFile(certFile.assetId)}
+                                      className="p-1 rounded hover:bg-destructive/10 transition-colors flex-shrink-0"
+                                      title="Remove file"
+                                    >
+                                      <HiOutlineX className="w-3.5 h-3.5 text-destructive" />
+                                    </button>
+                                  </div>
+                                ))}
+                              </div>
+                            )}
                           </div>
                         </CardContent>
                       </CollapsibleContent>
